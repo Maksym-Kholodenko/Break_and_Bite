@@ -1,4 +1,5 @@
-export const recipes = [
+/* Original 50 quick recipes from the Break & Bite recipe demo. */
+window.BREAKBITE_RECIPES = [
   {
     "id": "yogurt-bowl",
     "name": "Berry Crunch Yogurt Bowl",

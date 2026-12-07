@@ -1,0 +1,58 @@
+/* Canvas-inspired schedule: white cards, colored outlines/text, crosshatch only in the past. */
+.b3-event{background:#fff!important;color:var(--event-ink)!important;border:1px solid var(--event-ink)!important;border-radius:5px;padding:4px 6px;gap:2px;filter:none!important;opacity:1!important;justify-content:flex-start;box-sizing:border-box}
+.b3-event.class{--event-ink:#8e3aa0}.b3-event.work{--event-ink:#247e65}.b3-event.study{--event-ink:#6a49ad}.b3-event.meal{--event-ink:#b36522}.b3-event.buffer{--event-ink:#2479a9;padding:2px 5px;justify-content:center}
+.b3-event:not(.buffer)::before,.b3-event::before,.b3-event::after,.b3-event.past:not(.buffer)::after{display:none;background:none}
+.b3-event.past::before,.b3-event.past:not(.buffer)::before,.b3-event.buffer.past::before{content:"";position:absolute;inset:0;z-index:1;pointer-events:none;display:block;background:repeating-linear-gradient(45deg,transparent 0 12px,color-mix(in srgb,var(--event-ink) 14%,transparent) 12px 13px,transparent 13px 24px),repeating-linear-gradient(-45deg,transparent 0 12px,color-mix(in srgb,var(--event-ink) 14%,transparent) 12px 13px,transparent 13px 24px)}
+.b3-event:hover{transform:none;box-shadow:0 0 0 1px var(--event-ink)}
+.b3-event strong{font-size:10px;line-height:1.15;color:inherit;max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.b3-event small{font-size:9px;color:inherit;opacity:1}
+.b3-event.buffer strong{font-size:9px;white-space:nowrap}.b3-dot.class{background:#8e3aa0}.b3-dot.work{background:#247e65}.b3-dot.study{background:#6a49ad}.b3-dot.meal{background:#b36522}.b3-dot.buffer{background:#2479a9}
+.side-buddy .jelly-mini{height:136px;width:100%;display:block}
+.b9-meal-advice{border-top:1px solid #eee7f6;padding:20px 24px}.b9-advice-head h3{margin:5px 0;font-size:18px}.b9-advice-head p{margin:0 0 12px;font-size:11px;color:#796c8d}.b9-meal-slots{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}.b9-meal-slot{display:flex;flex-direction:column;gap:6px;border:1px solid #e9dff4;border-radius:12px;padding:12px;background:#fff}.b9-meal-slot strong{font-size:13px;color:#5c3890}.b9-meal-slot span{font-size:12px;font-weight:800}.b9-meal-slot small,.b9-repeat-note{font-size:11px;color:#796c8d;line-height:1.4}.b9-meal-slot button{margin-top:auto;background:#f3eaff;color:#683da5;border-radius:8px;padding:7px;font-size:11px;font-weight:800}.b9-repeat-note{margin:0}@media(max-width:700px){.b9-meal-slots{grid-template-columns:1fr}.b9-meal-advice{padding:16px}}
+
+/* V14: explicit format-aware time controls and a minimal unscheduled-meal notice. */
+.b14-time-field{display:inline-flex;align-items:center;gap:3px;white-space:nowrap;min-width:0}
+.b14-time-field select,.b14-format-row select{font:inherit;font-size:12px;border:1px solid #e9dfed;border-radius:9px;background:#faf8fd;color:#6a4b8d;padding:8px 4px;min-width:0}
+.b3-modal .b14-time-field select{width:auto;min-width:0;flex:1;padding:9px 3px;font-size:12px}
+.b14-format-row select{max-width:55%;padding:8px}
+.b14-meal-warning{margin:0;padding:12px 20px;font-size:12px;color:#965b24;background:#fffaf3;border-top:1px solid #f0e2cc}
+@media(max-width:1150px){.settings-time-row:has(.b14-time-field){flex-wrap:wrap}.settings-time-row .b14-time-field{margin-left:auto}}
+
+/* V15: removable recipe selection, fixed meal periods and breathing room at 21:00. */
+.b15-fixed-period{display:inline-flex;align-items:center;justify-content:center;color:#6a4b8d;font-size:12px;padding:8px 6px;min-width:29px}
+.meal-food{position:relative}
+.meal-food .selected-recipe{padding-right:30px}
+.b15-remove-dish{position:absolute;top:4px;right:4px;display:grid;place-items:center;width:24px;height:24px;border:1px solid #e8dcf1;border-radius:8px;background:#fff;color:#9677b4;z-index:2;transition:background .15s,color .15s}
+.b15-remove-dish:hover{background:#f0e5fc;color:#7040a8}
+.b3-calendar-inner{padding-bottom:20px;background:#fff}
+
+/* V16: centered inset remove button, downward time menus and compact event labels. */
+.b15-remove-dish{top:10px;right:10px;width:25px;height:25px;padding:0;display:grid;place-items:center;line-height:0}
+.b15-remove-dish svg{display:block;margin:0;flex:none}
+.meal-food .selected-recipe{padding-right:39px;min-height:100%;}
+.empty-meal{gap:0;text-align:center;font-size:12px;padding:12px}
+.bb6-preference .b16-extra-prep{margin:12px 0 0 29px;align-items:center;font-size:11px;color:#77678d;line-height:1.4}
+.bb6-preference .b16-extra-prep input{width:15px;height:15px;margin:0}
+.b16-time-trigger{display:inline-flex;align-items:center;justify-content:space-between;gap:5px;min-width:39px;padding:9px 7px;border:1px solid #e9dfed;border-radius:9px;background:#faf8fd;color:#6a4b8d;font-size:12px;line-height:1.25;font-weight:600}
+.b16-time-trigger[aria-expanded=true]{border-color:#b887e4;box-shadow:0 0 0 2px #e8d7fa}
+.b16-time-trigger svg{flex-shrink:0;color:#9a88ad}
+.b16-time-popup{position:fixed;z-index:250;overflow:auto;overscroll-behavior:contain;padding:4px;background:#fff;border:1px solid #e3d5f0;border-radius:10px;box-shadow:0 8px 22px #40245a24;scrollbar-width:thin;scrollbar-color:#d9c3eb transparent;display:flex;flex-direction:column;gap:2px}
+.b16-time-popup button{flex-shrink:0;text-align:left;padding:7px 9px;border-radius:6px;background:#fff;color:#69517e;font-size:12px;line-height:1.3}
+.b16-time-popup button[aria-selected=true]{background:#eee3fc;color:#6e3ba9;font-weight:800}
+.b16-time-popup button:hover,.b16-time-popup button:focus-visible{background:#f1e7fc;outline:0;color:#63359d}
+.b16-modal-time-label{display:flex;flex-direction:column;gap:7px;font-size:12px;color:#655476;font-weight:800}
+.b3-modal{max-height:calc(100dvh - 32px);overflow-y:auto}
+.b3-modal .b14-time-field{width:100%}
+.b3-modal .b16-time-trigger{flex:1;min-width:0}
+.b3-event.b16-compact-event{justify-content:center;align-items:flex-start;gap:0;padding-block:0!important}
+.b3-event.b16-compact-event strong{display:block;line-height:1;max-height:100%;font-size:9px;flex-shrink:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.b3-event.b16-tiny-event strong{font-size:7px;line-height:1}
+@media(max-width:560px){.b16-time-trigger{min-width:36px;padding:8px 5px}}
+
+/* V17: tiny entries keep their real duration, without clipped text. */
+.b3-event.b17-unlabeled{min-height:0;padding:0!important;overflow:hidden}
+.b17-empty-recipes h3{margin-top:0}
+.b17-routine-timing{display:flex;flex-direction:column;gap:10px;margin:12px 0 0 29px;color:#8b71a7;font-size:11px;font-weight:750}
+.b17-routine-mode,.b17-routine-start{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.b17-routine-mode select{padding:6px 10px;border:1px solid #d6b7f1;background:#fff;border-radius:9px;color:#7543b0;font:inherit}
+.b17-routine-mode select:disabled{opacity:.55}
+.b17-routine-timing>small{font-size:11px;font-weight:500;line-height:1.4;color:#8b779f}

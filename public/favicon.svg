@@ -1,1 +1,13 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64"><rect width="64" height="64" rx="18" fill="#24654b"/><path d="M19 19c0 16 11 25 25 25" fill="none" stroke="#f7eed5" stroke-width="7" stroke-linecap="round"/><circle cx="19" cy="19" r="7" fill="#f7b276"/><circle cx="44" cy="44" r="7" fill="#f7b276"/></svg>
+<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64">
+  <defs>
+    <linearGradient id="a" x2="1" y2="1"><stop stop-color="#eea9ce"/><stop offset="1" stop-color="#c775bd"/></linearGradient>
+    <mask id="bite"><rect width="64" height="64" fill="white"/><circle cx="51" cy="14" r="9" fill="black"/></mask>
+  </defs>
+  <rect x="1" y="1" width="62" height="62" rx="18" fill="url(#a)"/>
+  <circle cx="32" cy="33" r="20" fill="#fff2f9" mask="url(#bite)"/>
+  <circle cx="26" cy="31" r="2.2" fill="#8a5aa4"/>
+  <circle cx="39" cy="31" r="2.2" fill="#8a5aa4"/>
+  <circle cx="21" cy="36" r="3.4" fill="#f0a0bc"/>
+  <circle cx="44" cy="36" r="3.4" fill="#f0a0bc"/>
+  <path d="M28 39q4.5 5 9 0" fill="none" stroke="#8a5aa4" stroke-width="2.5" stroke-linecap="round"/>
+</svg>

@@ -1,0 +1,18 @@
+import {test} from 'node:test';
+import assert from 'node:assert/strict';
+import {buildRewards,dayStatus,weekDates,moveDate,REWARDS} from '../src/rewards.js';
+const one={Breakfast:true},all={Breakfast:true,Lunch:true,Dinner:true};
+const date='2026-12-06';
+const series=(count,first='2026-12-01',meals=all)=>Object.fromEntries(Array.from({length:count},(_,i)=>[moveDate(first,i),meals]));
+test('No check-ins: zero crystals, no streak, two starting ice',()=>{const r=buildRewards({},date);assert.equal(r.crystals,0);assert.equal(r.streak,0);assert.equal(r.ice,2);assert.equal(dayStatus(r,date,date).status,'today');});
+test('Each meal earns 5 and a complete day adds 10',()=>{assert.equal(buildRewards({[date]:one},date).crystals,5);assert.equal(buildRewards({[date]:all},date).crystals,25);});
+test('Seven perfect days earn 225 crystals and an extra ice',()=>{const r=buildRewards(series(7),'2026-12-07');assert.equal(r.crystals,225);assert.equal(r.streak,7);assert.equal(r.ice,3);assert.equal(r.weeklyBonuses,1);});
+test('Seven partial days qualify for a weekly streak bonus',()=>{const r=buildRewards(series(7,'2026-12-01',one),'2026-12-07');assert.equal(r.crystals,85);assert.equal(r.perfectDays,0);});
+test('Ice protects a missed day but does not advance the streak or award crystals',()=>{const r=buildRewards({'2026-12-03':one,'2026-12-05':one},date);assert.equal(r.streak,2);assert.equal(r.ice,1);assert.equal(r.crystals,10);assert.equal(r.days['2026-12-04'].status,'frozen');});
+test('Today is never frozen before it ends',()=>{const r=buildRewards({'2026-12-05':one},date);assert.equal(r.streak,1);assert.equal(r.ice,2);assert.equal(dayStatus(r,date,date).status,'today');});
+test('When ice runs out a missed day breaks a streak, not earned crystals',()=>{const r=buildRewards({'2026-12-01':one},date);assert.equal(r.streak,0);assert.equal(r.best,1);assert.equal(r.ice,0);assert.equal(r.crystals,5);});
+test('Corrections and repeated check-ins produce deterministic balance',()=>{const r=buildRewards({[date]:all},date);const undone=buildRewards({[date]:{...all,Dinner:false}},date);assert.equal(undone.crystals,10);assert.deepEqual(buildRewards({[date]:all},date),r);});
+test('Future days and malformed dates never earn rewards',()=>{const r=buildRewards({'2026-12-07':all,'2026-02-30':all,'bad':all,[date]:one},date);assert.equal(r.crystals,5);assert.equal(dayStatus(r,'2026-12-07',date).status,'future');});
+test('Ice is capped at three and bonus repeats only at seven-day milestones',()=>{const r=buildRewards(series(21),'2026-12-21');assert.equal(r.ice,3);assert.equal(r.weeklyBonuses,3);assert.equal(r.crystals,675);assert.equal(r.nextWeekly,7);});
+test('Week starts Monday and date arithmetic crosses DST and year boundaries',()=>{assert.deepEqual(weekDates('2026-12-06'),['2026-11-30','2026-12-01','2026-12-02','2026-12-03','2026-12-04','2026-12-05','2026-12-06']);assert.equal(moveDate('2026-11-01',1),'2026-11-02');assert.equal(moveDate('2026-12-31',1),'2027-01-01');});
+test('After a gap, a new streak starts while lifetime crystals stay earned',()=>{const r=buildRewards({'2026-11-01':all,[date]:all},date);assert.equal(r.streak,1);assert.equal(r.crystals,50);assert.equal(r.ice,0);});

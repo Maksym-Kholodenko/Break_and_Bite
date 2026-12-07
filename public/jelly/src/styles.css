@@ -65,3 +65,15 @@ body.embed-compact,body.embed-full{background:transparent;overflow:hidden}
 .embed-compact .playground-svg{height:100vh;min-height:0}
 .embed-compact .stage-wrap{height:100vh}
 @media(max-width:560px){.embed-compact .playground-svg{height:100vh}}
+
+/* Keep all of the miniature character visible inside the sidebar window. */
+.embed-compact .playground-svg{height:100%;width:100%;min-height:0}
+.embed-compact .stage-wrap{height:100%;display:block;overflow:visible}
+
+/* V7: a clean compact stage with the whole bouncing character inside view. */
+.embed-compact .stage-wrap{overflow:hidden;height:100%}
+.embed-compact .playground-svg{display:block;width:100%;height:100%;min-height:0}
+
+/* V9: original compact scene, contained at all times. */
+body.embed-compact{min-width:0}
+.embed-compact .stage-wrap,.embed-compact .playground-svg{width:100%;height:100vh;min-height:0;overflow:hidden}

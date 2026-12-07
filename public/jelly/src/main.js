@@ -4,12 +4,16 @@
   'use strict';
   var h = React.createElement;
   var embedMode = new URLSearchParams(location.search).get('embed');
+  var quietStage = new URLSearchParams(location.search).get('quiet') === '1';
   if(embedMode === 'compact' || embedMode === 'full') document.body.classList.add('embed-' + embedMode);
   var COLORS = {
-    mint: { name: 'Mint', main: '#82dac3', light: '#d3fff0', deep: '#2a947b', glow: '#c2ffeb' },
-    peach: { name: 'Peach', main: '#ffbc94', light: '#ffe6c8', deep: '#df825b', glow: '#ffecdb' },
-    lilac: { name: 'Lilac', main: '#b884ed', light: '#e7c7ff', deep: '#803dd5', glow: '#ecdbff' },
-    blue: { name: 'Blue', main: '#8ecafa', light: '#e0f7ff', deep: '#568cde', glow: '#d1f5ff' }
+    red: {name:'Red',main:'#f27488',deep:'#ce465d',glow:'#ffcfda'},
+    orange: {name:'Orange',main:'#ffad63',deep:'#d47734',glow:'#ffdfc1'},
+    yellow: {name:'Yellow',main:'#f2cf58',deep:'#c09a26',glow:'#fff3b3'},
+    green: {name:'Green',main:'#77d3a0',deep:'#31996c',glow:'#cfffe2'},
+    blue: {name:'Blue',main:'#7ab9f7',deep:'#4582ca',glow:'#d6f0ff'},
+    indigo: {name:'Indigo',main:'#8a8be8',deep:'#5556bd',glow:'#ddddff'},
+    violet: {name:'Violet',main:'#b181ee',deep:'#7e43bf',glow:'#ecd9ff'}
   };
   // Each meal check-in will eventually drive fullness in Break & Bite.
   // Here, the same scale is previewable without waiting for a real day.
@@ -32,14 +36,14 @@
   }
   function colorAtFullness(colorName,fullness) {
     var f=clamp(fullness,0,100), base=COLORS[colorName], main;
-    if(colorName==='lilac') {
+    if(colorName==='violet') {
       var n=Math.min(3,Math.floor(f/25));
       main=blendHex(FULLNESS_STOPS[n].color,FULLNESS_STOPS[n+1].color,(f-n*25)/25);
     } else {
       main=blendHex('#F0E2FF',base.main,f/100);
     }
     return {main:main,light:blendHex(main,'#fffaff',.38),
-      deep:blendHex(main,colorName==='lilac'?'#8241CE':base.deep,.40+.28*f/100),
+      deep:blendHex(main,colorName==='violet'?'#8241CE':base.deep,.40+.28*f/100),
       glow:blendHex(main,'#fffaff',.65)};
   }
   function hungerStage(fullness) {
@@ -148,6 +152,7 @@
   }
   function JellyStage(props) {
     var p = props.pose;
+    var accessories=props.accessories||{};
     var color = colorAtFullness(props.color,p.fullness===undefined?100:p.fullness);
     var spin = p.angle + p.tilt;
     var faceX = p.lookX || 0;
@@ -169,9 +174,13 @@
     // CSS transform-box:fill-box would reinterpret this origin as the SVG
     // bounding box corner, producing the unwanted sideways drift.
     var bodyGroup = 'translate('+p.x.toFixed(2)+' '+(257-p.lift).toFixed(2)+') rotate('+spin.toFixed(2)+') scale('+p.sx.toFixed(3)+' '+p.sy.toFixed(3)+')';
+    // Scale the original V9 melted pose about its floor contact, not its center.
+    // The ghost is a separate SVG group and keeps its original size and motion.
+    var meltedScale = faint && embedMode==='compact' ? .9 : 1;
+    if(faint && embedMode==='compact')bodyGroup='translate('+p.x+' '+(365+(296-365)*meltedScale)+') scale('+meltedScale+')';
     // Stars are painted BEFORE the jelly body so they appear behind it.
     // Their centers stay outside the sphere; no particle covers its face.
-    var stars = (!faceHidden && (p.kind === 'dance' || p.kind === 'pet' || p.kind === 'love' || p.kind === 'eat' || p.kind === 'jump')) ? [
+    var stars = (!faceHidden && !faint && (p.kind === 'dance' || p.kind === 'pet' || p.kind === 'love' || p.kind === 'eat' || p.kind === 'jump')) ? [
       [-151,-58, .74],[-104,-136,.88],[111,-137,.8],[157,-27,.7],[8,-149,.56]
     ] : [];
     return h('div',{className:'stage-wrap'},
@@ -179,7 +188,7 @@
         h('span',{className:'stage-chip'},h('span',{className:'live-dot'}), ' Live SVG character'),
         h('span',{className:'stage-note'},'Hold & drag to lift · Release to throw · Hover diagonally to pet')
       ),
-      h('svg',{id:'jelly-stage-svg',className:'playground-svg',viewBox:embedMode==='compact' ? '260 20 440 384' : embedMode==='full' ? '190 0 560 425' : (window.innerWidth <= 560 ? '190 0 560 430' : '0 0 940 430'),role:'img','aria-label':'Interactive jelly whose color reflects fullness; exhausted jelly has a wavy bottom and a ghost'},
+      h('svg',{id:'jelly-stage-svg',className:'playground-svg',viewBox:embedMode==='compact' ? '180 0 580 388' : embedMode==='full' ? '155 -30 630 455' : (window.innerWidth <= 560 ? '190 0 560 430' : '0 0 940 430'),role:'img','aria-label':'Interactive jelly whose color reflects fullness; exhausted jelly has a wavy bottom and a ghost'},
         h('defs',null,
           h('linearGradient',{id:'bodyGradient',x1:'18%',y1:'5%',x2:'86%',y2:'95%'},
             h('stop',{offset:'0%',stopColor:color.light}),
@@ -197,8 +206,8 @@
         h('ellipse',{cx:470,cy:358,rx:390,ry:65,fill:'url(#groundGlow)',opacity:faint?.19:.55}),
         h('path',{d:'M 70 365 C 265 372 671 372 870 365',stroke:'#dcebe7',strokeWidth:2,fill:'none',strokeLinecap:'round'}),
         faint ? h('g',null,
-          h('path',{d:meltedShadowPath(),transform:'translate('+p.x+' 363) scale(1.065 1.18)',fill:color.deep,opacity:.22,filter:'url(#blurShadow)'}),
-          h('path',{d:meltedShadowPath(),transform:'translate('+p.x+' 360)',fill:color.deep,opacity:.14})
+          h('path',{d:meltedShadowPath(),transform:'translate('+p.x+' 363) scale('+(1.065*meltedScale)+' '+(1.18*meltedScale)+')',fill:color.deep,opacity:.22,filter:'url(#blurShadow)'}),
+          h('path',{d:meltedShadowPath(),transform:'translate('+p.x+' 360) scale('+meltedScale+')',fill:color.deep,opacity:.14})
         ) : h('g',null,
           h('ellipse',{cx:p.x,cy:363,rx:105*(1-.18*bounce),ry:14*(1-.2*bounce),fill:'#567569',opacity:.2-.075*bounce,filter:'url(#blurShadow)'}),
           h('ellipse',{cx:p.x,cy:361,rx:84*(1-.13*bounce),ry:8,fill:'#688a7c',opacity:.13-.08*bounce})
@@ -220,6 +229,11 @@
           h('path',{d:faint?meltedPath():blobPath(p.wave||0,p.phase||0),fill:'url(#bodyGradient)',stroke:color.deep,strokeWidth:3.2,strokeLinejoin:'round'}),
           h('path',{d:faint?'M -128 -41 C -104 -75 -63 -87 -26 -86 C -61 -66 -92 -46 -123 -37 Z':'M -76 -41 C -79 -63 -48 -89 -12 -92 C -20 -76 -36 -53 -60 -38 C -69 -32 -74 -34 -76 -41 Z',fill:'url(#glassShine)',opacity:faint?.52:.72}),
 
+          !faint && accessories.head==='cozy-beanie' ? h('g',{'data-accessory':'cozy-beanie',strokeLinejoin:'round'},
+            h('path',{d:'M -66 -79 Q -67 -135 0 -137 Q 67 -135 66 -79 Z',fill:'#bf7dd9',stroke:'#78439e',strokeWidth:3}),
+            h('path',{d:'M -39 -91 Q -40 -119 -20 -130 M 0 -92 V -135 M 39 -91 Q 40 -119 20 -130',fill:'none',stroke:'#e9b6ef',strokeWidth:3,strokeLinecap:'round'}),
+            h('circle',{cx:0,cy:-139,r:13,fill:'#f7cced',stroke:'#a25ab4',strokeWidth:2.5}),
+            h('rect',{x:-70,y:-94,width:140,height:24,rx:12,fill:'#e7b7ec',stroke:'#78439e',strokeWidth:3})) : null,
           !faceHidden ? h('g',{id:'jelly-face-root',transform:'translate('+faceX+' 0)'},
             // In the melted state the eyes are two straight, mirrored shut lines.
             faint ? h('g',{stroke:faceInk,strokeWidth:5,strokeLinecap:'round',fill:'none'},
@@ -234,15 +248,25 @@
                 h('ellipse',{cx:0,cy:0,rx:27,ry:28,fill:'#ffffff'}),
                 h('g',{className:'pupil pupil-right',transform:'translate('+eyeRightX.toFixed(2)+' '+eyeRightY.toFixed(2)+')'},
                   h('circle',{cx:0,cy:0,r:11.6,fill:faceInk})))),
-            (p.kind==='love'||p.kind==='eat'||p.kind==='pet') ? h('g',{fill:'#ff819e',opacity:.65},
+            !faint && accessories.face==='round-glasses' ? h('g',{'data-accessory':'round-glasses',fill:'none',stroke:'#56365f',strokeWidth:4.4,strokeLinecap:'round',strokeLinejoin:'round'},
+              h('circle',{cx:-28,cy:-6,r:13.5}),h('circle',{cx:28,cy:-6,r:13.5}),
+              h('path',{d:'M -14 -6 H 14 M -41 -6 h -10 M 41 -6 h 10'}),
+              h('path',{d:'M -14 2 q -5 6 -10 10 M 14 2 q 5 6 10 10',opacity:.55})) : null,
+            !faint && accessories.eyes==='star-lashes' ? h('g',{'data-accessory':'star-lashes',fill:'none',stroke:faceInk,strokeWidth:4.5,strokeLinecap:'round',opacity:blinkY>.25?1:0},
+              h('path',{d:'M -65 -40 l -8 -10 M -53 -49 l -3 -11 M -40 -51 l 2 -10 M 65 -40 l 8 -10 M 53 -49 l 3 -11 M 40 -51 l -2 -10'})) : null,
+            (!faint && (p.kind==='love'||p.kind==='eat'||p.kind==='pet')) ? h('g',{fill:'#ff819e',opacity:.65},
               h('ellipse',{cx:-72,cy:18,rx:17,ry:8}),h('ellipse',{cx:72,cy:18,rx:17,ry:8})) : null,
             faint ? h('ellipse',{cx:0,cy:22,rx:8.6,ry:10.4,fill:faceInk}) :
-            hungry ? h('path',{d:'M -15 35 Q 0 21 15 35',stroke:faceInk,strokeWidth:4,strokeLinecap:'round',fill:'none'}) :
+            hungry ? h('g',null,h('path',{d:'M -15 35 Q 0 21 15 35',stroke:faceInk,strokeWidth:4,strokeLinecap:'round',fill:'none'}),accessories.mouth==='pearly-smile'?h('g',{'data-accessory':'pearly-smile'},h('rect',{x:-8,y:29,width:7,height:7,rx:1.5,fill:'#fff'}),h('rect',{x:1,y:29,width:7,height:7,rx:1.5,fill:'#fff'})):null) :
+            p.mouthOpen
+              ? h('ellipse',{cx:0,cy:23,rx:10,ry:8.5,fill:faceInk})
+              : accessories.mouth==='pearly-smile' ? h('g',{'data-accessory':'pearly-smile'},
+              h('path',{d:'M -22 17 Q 0 23 22 17 Q 17 39 0 39 Q -17 39 -22 17 Z',fill:faceInk,stroke:faceInk,strokeWidth:2,strokeLinejoin:'round'}),
+              h('path',{d:'M -18 20 Q 0 25 18 20 L 15 27 Q 0 31 -15 27 Z',fill:'#fff'}),
+              h('path',{d:'M -7 23 v5 M 7 23 v5',stroke:'#d6c5e8',strokeWidth:1.3})) :
             (p.kind==='dance'||p.kind==='love'||p.kind==='eat'||p.kind==='pet')
               ? h('path',{className:'jelly-celebrate-smile',d:'M -24 15 Q 0 27 24 15 Q 19 41 0 42 Q -19 41 -24 15 Z',fill:faceInk,stroke:faceInk,strokeWidth:2.1,strokeLinejoin:'round',strokeLinecap:'round'})
-              : p.mouthOpen
-                ? h('ellipse',{cx:0,cy:23,rx:10,ry:8.5,fill:faceInk})
-                : h('path',{d:'M -13 17 Q 0 30 13 17',fill:'none',stroke:faceInk,strokeWidth:3.9,strokeLinecap:'round',strokeLinejoin:'round'})
+              : h('path',{d:'M -13 17 Q 0 30 13 17',fill:'none',stroke:faceInk,strokeWidth:3.9,strokeLinecap:'round',strokeLinejoin:'round'})
           ) : null
         ),
         // Affection: multiple clicks or diagonal strokes release floating hearts.
@@ -261,8 +285,7 @@
             h('path',{d:'M 7 -8 l 11 11 m 0 -11 l -11 11'}))) : null,
         moving ? h('g',{opacity:.32,fill:color.deep},
           h('ellipse',{cx:p.x-(p.kind==='right'?115:-115),cy:350,rx:16,ry:3}),
-          h('ellipse',{cx:p.x-(p.kind==='right'?145:-145),cy:350,rx:7,ry:2})) : null,
-        h('text',{x:850,y:397,fill:'#afc1ba',fontSize:13,textAnchor:'end',fontFamily:'system-ui'},'V18 • RIGHT EDGE MIRROR')
+          h('ellipse',{cx:p.x-(p.kind==='right'?145:-145),cy:350,rx:7,ry:2})) : null
       ),
       h('div',{className:'stage-foot'},
         h('span',null,h('span',{className:'foot-dot'}),props.actionLabel),
@@ -277,10 +300,12 @@
       h('span',{className:'hotkey'},props.item.hotkey));
   }
   function JellyApp(props) { React.Component.call(this, props);
-    this.state = { color:'lilac',speed:1,active:'idle',pose:{kind:'idle',x:470,lift:0,angle:0,sx:1,sy:1,tilt:0,blink:1,wave:0,phase:0,time:0,lookX:0,mouthOpen:false,gazeLX:9,gazeLY:-1,gazeRX:-9,gazeRY:-1,fullness:100,hunger:'fed'},count:0 };
-    this.lastTime=0;this.lastX=470;this.action=null;this.raf=null;
+    this.state = { accessories:{},color:'violet',speed:1,active:'idle',pose:{kind:'idle',x:470,lift:0,angle:0,sx:1,sy:1,tilt:0,blink:1,wave:0,phase:0,time:0,lookX:0,mouthOpen:false,gazeLX:9,gazeLY:-1,gazeRX:-9,gazeRY:-1,fullness:100,hunger:'fed'},count:0 };
+    this.lastTime=0;this.compactMood=null;this.compactNext=0;this.compactAlternate=false;this.lastX=470;this.action=null;this.raf=null;
     this.cursor={x:0,y:0,active:false};this.gaze={lx:9,ly:-1,rx:-9,ry:-1};
-    this.lastFedAt=performance.now();this.hungerPreview='auto';this.externalFullness=null;this.hovered=false;
+    this.lastFedAt=performance.now();this.hungerPreview='auto';this.externalFullness=embedMode==='compact'?50:null;this.hovered=false;
+    this.lastExternalFullness=100;this.lastCompactPetAt=0;this.pendingCompactSettle=null;
+    this.compactSequenceStage=null;this.compactReturnToCenter=false;this.compactPendingBlink=false;
     this.clickStreak=0;this.lastClickAt=0;this.strokeStreak=0;this.lastStrokeAt=0;
     this.brushPrevious=null;this.brushDistance=0;this.brushCooldown=0;
     // A stroke can finish with a synthetic click. Keep it from replacing hearts with a pet/star animation.
@@ -305,8 +330,19 @@
     window.addEventListener('mouseup',this.dragRelease);
     this.bridgeMessage=(e)=>{
       if(e.source!==window.parent || !e.data || typeof e.data!=='object')return;
-      if(e.data.type==='breakbite-set-fullness'){const value=Number(e.data.value);if(Number.isFinite(value))this.externalFullness=clamp(value,0,100);}
-      if(e.data.type==='breakbite-action' && typeof e.data.value==='string')this.play(e.data.value);
+      if(e.data.type==='breakbite-set-fullness'){
+        const value=Number(e.data.value);
+        if(Number.isFinite(value)){
+          const previous=this.externalFullness, next=clamp(value,0,100);
+          this.externalFullness=next;this.lastExternalFullness=next;
+          if(!quietStage && embedMode==='compact' && previous!==null && next>previous+.01 && hungerStage(next)!=='faint')this.onCompactFullnessChange(next);
+        }
+        if(e.data.accessories && typeof e.data.accessories==='object'){var nextAccessories=e.data.accessories;if(JSON.stringify(this.state.accessories)!==JSON.stringify(nextAccessories))this.setState({accessories:nextAccessories});}
+        if(COLORS[e.data.color]&&this.state.color!==e.data.color)this.setState({color:e.data.color});
+      }
+      if(!quietStage && e.data.type==='breakbite-action' && typeof e.data.value==='string')this.play(e.data.value);
+      if(e.data.type==='breakbite-cursor' && Number.isFinite(e.data.x) && Number.isFinite(e.data.y)){this.cursor.x=e.data.x;this.cursor.y=e.data.y;this.cursor.active=true;}
+      if(e.data.type==='breakbite-cursor-clear')this.cursor.active=false;
     };
     window.addEventListener('message',this.bridgeMessage);
     this.raf=requestAnimationFrame(this.frame);
@@ -327,7 +363,43 @@
     this.cursor.x=e.clientX;this.cursor.y=e.clientY;this.cursor.active=true;
   };
   JellyApp.prototype.clearCursor=function(){this.cursor.active=false;};
+  JellyApp.prototype.onCompactFullnessChange=function(nextFullness){
+    if(embedMode!=='compact')return;
+    var now=performance.now();
+    var skipPet=this.lastCompactPetAt && (now-this.lastCompactPetAt)<=5000;
+    this.pendingCompactSettle={skipPet:!!skipPet,requestedAt:now,fullness:nextFullness};
+    if(!skipPet)this.lastCompactPetAt=now;
+    if(!this.action&&!this.drag&&!this.throwBody)this.startPendingCompactSettle(now);
+  };
+  JellyApp.prototype.startPendingCompactSettle=function(now){
+    if(embedMode!=='compact' || !this.pendingCompactSettle || this.drag || this.throwBody || this.action)return;
+    var request=this.pendingCompactSettle;
+    if(request.skipPet){
+      this.pendingCompactSettle=null;
+      this.compactSequenceStage=null;
+      this.compactReturnToCenter=true;
+      this.startCompactCentering(now);
+      return;
+    }
+    this.compactSequenceStage='pet';
+    this.action={kind:'pet',start:now,startX:this.lastX,automatic:true,compactCelebrate:true};
+  };
+  JellyApp.prototype.startCompactCentering=function(now){
+    if(embedMode!=='compact' || this.drag || this.throwBody || this.action)return;
+    var hunger=hungerStage(this.fullness(now));
+    if(hunger==='faint' || Math.abs(this.lastX-470)<=18){
+      this.lastX=470;
+      this.compactReturnToCenter=false;
+      this.compactSequenceStage=null;
+      this.compactNext=now+450;
+      return;
+    }
+    var kind=hunger==='peckish'?(this.lastX>470?'rollL':'rollR'):(this.lastX>470?'left':'right');
+    this.compactSequenceStage='center';
+    this.action={kind:kind,start:now,startX:this.lastX,automatic:true,centering:true};
+  };
   JellyApp.prototype.keyDown=function(e) {
+    if(quietStage)return;
     if(e.target && (e.target.tagName==='INPUT' || e.target.tagName==='SELECT'))return;
     var map={ArrowLeft:'left',ArrowRight:'right',a:'rollL',d:'rollR',w:'stretch',s:'squish',g:'wiggle',b:'blink',p:'dance',' ':'jump'};
     var id=map[e.key]||map[e.key.toLowerCase&&e.key.toLowerCase()];
@@ -354,6 +426,8 @@
     return {x:local.x,y:local.y};
   };
   JellyApp.prototype.bounds=function(){
+    if(embedMode==='compact')return {left:345,right:595,top:this.state.accessories.head==='cozy-beanie'?155:110,floor:257};
+    if(embedMode==='full')return {left:306,right:634,top:112,floor:257};
     return window.innerWidth<=560?{left:300,right:640,top:112,floor:257}:
        {left:116,right:824,top:112,floor:257};
   };
@@ -415,6 +489,7 @@
       if(tail.t-old.t<15){vx=0;vy=0;}
       this.lastX=d.x;
       this.throwBody={x:d.x,y:d.y,vx:vx,vy:vy,last:performance.now(),hitAt:-1000,hitWallAt:-1000};
+      this.stageReturnAt=0;
       this.suppressNextClick=true;
       this.setState({active:'toss'});
     }else{
@@ -509,28 +584,73 @@
     this.action=null;this.lastX=470;this.hovered=false;this.clickStreak=0;this.strokeStreak=0;
     this.pointerGesture=null;this.suppressNextClick=false;this.drag=null;this.throwBody=null;this.holdFace=false;
     this.lastFedAt=performance.now();this.hungerPreview='auto';
+    this.lastExternalFullness=100;this.lastCompactPetAt=0;this.pendingCompactSettle=null;this.compactSequenceStage=null;this.compactReturnToCenter=false;this.compactPendingBlink=false;this.stageReturnAt=0;
     this.setState({active:'idle',pose:{kind:'idle',x:470,lift:0,angle:0,sx:1,sy:1,tilt:0,blink:1,wave:0,phase:0,time:0,lookX:0,mouthOpen:false,gazeLX:9,gazeLY:-1,gazeRX:-9,gazeRY:-1,hunger:'fed',fullness:100}});
   };
   JellyApp.prototype.frame=function(now) {
     var time=now/1000, speed=this.state.speed;
     var fullness=this.fullness(now), hunger=hungerStage(fullness);
     if(hunger==='faint') {
-      if(this.action && this.action.kind!=='eat')this.action=null;
+      if(embedMode==='compact'){
+        // Exhaustion must never restart a queued feeding reaction.
+        this.pendingCompactSettle=null;this.compactReturnToCenter=false;this.compactSequenceStage=null;this.compactPendingBlink=false;
+        this.action=null;this.lastX=470;
+      }else if(this.action && this.action.kind!=='eat')this.action=null;
       if(this.drag){this.drag=null;this.holdFace=false;}
       if(this.throwBody){this.lastX=this.throwBody.x;this.throwBody=null;}
     }
     var p={kind:'idle',x:this.lastX,lift:0,angle:0,sx:1,sy:1,tilt:0,
       blink:1,wave:0,phase:0,time:time,lookX:0,mouthOpen:false,gazeLX:9,gazeLY:-1,gazeRX:-9,gazeRY:-1,
       hunger:hunger,fullness:fullness,hovered:this.hovered,actionProgress:0,faceHidden:this.holdFace,isHeld:!!this.drag};
+    if(embedMode==='compact' && !quietStage) {
+      if(this.compactMood!==hunger){
+        this.compactMood=hunger;this.compactNext=now+650;this.compactAlternate=false;this.compactDirection=null;
+      }
+      if(hunger!=='faint'&&!this.action&&!this.drag&&!this.throwBody&&this.pendingCompactSettle)this.startPendingCompactSettle(now);
+      if(hunger!=='faint'&&!this.action&&!this.drag&&!this.throwBody&&this.compactReturnToCenter)this.startCompactCentering(now);
+      if(!this.action&&!this.drag&&!this.throwBody&&!this.pendingCompactSettle&&!this.compactReturnToCenter&&hunger!=='faint'&&hunger!=='hungry'&&now>=this.compactNext){
+        if(this.compactPendingBlink){
+          this.compactPendingBlink=false;
+          this.action={kind:'blink',start:now,startX:this.lastX,automatic:true,blinkOnly:true};
+        }else{
+          var kind;
+          if(hunger==='fed'){
+            this.lastX=470;p.x=470;
+            kind=this.compactAlternate?'stretch':'squish';this.compactAlternate=!this.compactAlternate;
+          }else if(hunger==='peckish')kind=this.lastX>=470?'rollL':'rollR';
+          else {if(this.lastX>=589)this.compactDirection='left';else if(this.lastX<=351)this.compactDirection='right';else if(!this.compactDirection)this.compactDirection='right';kind=this.compactDirection;}
+          this.action={kind:kind,start:now,startX:this.lastX,automatic:true};
+        }
+      }
+    }
+    if(embedMode==='compact' && quietStage) {
+      if(hunger==='faint'){
+        this.stageReturnAt=0;
+      }else if(this.drag || this.throwBody || this.action){
+        this.stageReturnAt=0;
+      }else{
+        if(!this.stageReturnAt)this.stageReturnAt=now+950;
+        if(Math.abs(this.lastX-470)<=18){
+          this.lastX=470;p.x=470;
+        }else if(now>=this.stageReturnAt){
+          var towardCenter=470-this.lastX;
+          var returnKind=Math.abs(towardCenter)>125?(towardCenter>0?'rollR':'rollL'):(towardCenter>0?'right':'left');
+          this.action={kind:returnKind,start:now,startX:this.lastX,automatic:true,quietReturn:true};
+          this.stageReturnAt=0;
+        }
+      }
+    }
     if(this.action && !this.drag && !this.throwBody) {
       var a=this.action, duration=DURATIONS[a.kind]/speed;
+      if(a.automatic && hunger==='hungry')duration*=1;
       var t=clamp((now-a.start)/duration,0,1), bell=Math.sin(Math.PI*t);
       p.kind=a.kind;p.actionProgress=t;
       if(a.kind==='left' || a.kind==='right') {
         // Four small hops. The blob touches the ground between each bounce.
         var d=a.kind==='right'?1:-1;
         var minX=window.innerWidth<=560?306:136, maxX=window.innerWidth<=560?634:804;
-        var to=clamp(a.startX+d*150,minX,maxX);
+        if(embedMode==='compact'){minX=350;maxX=590;}else if(embedMode==='full'){minX=306;maxX=634;}
+        var to=clamp(a.startX+d*(embedMode==='compact'?120:150),minX,maxX);
         var hop=Math.pow(Math.abs(Math.sin(Math.PI*4*t)),1.25);
         var landing=Math.pow(1-hop,8)*Math.sin(Math.PI*t);
         p.x=a.startX+(to-a.startX)*smooth(t);
@@ -539,13 +659,15 @@
         p.sy=1+.075*hop-.11*landing;
         if(hop<.08) p.lift=RADIUS*(p.sy-1);
         p.lookX=d*5*Math.sin(Math.PI*t);
-        p.mouthOpen=true;
+        p.mouthOpen=!(embedMode==='compact'&&a.automatic);
       } else if(a.kind==='rollL' || a.kind==='rollR') {
         // Cartoon roll with anticipation, ground-aware deformations, one turn,
         // and a cushioned landing. The body is always scaled from its center.
         var dir=a.kind==='rollR'?1:-1;
         var minX=window.innerWidth<=560?306:136, maxX=window.innerWidth<=560?634:804;
-        var to=clamp(a.startX+dir*300,minX,maxX);
+        if(embedMode==='compact'){minX=350;maxX=590;}else if(embedMode==='full'){minX=306;maxX=634;}
+        var to=clamp(a.startX+dir*(embedMode==='compact'?240:300),minX,maxX);
+        if(embedMode==='compact'&&hunger==='peckish')p.mouthOpen=true;
         var u, q, theta, support;
         if(t<.16) {
           // Lower the center as the round jelly gathers momentum.
@@ -665,8 +787,41 @@
         p.mouthOpen=true;
       }
       if(t>=1){
+        var finished=a;
         p.x=(a.kind==='left'||a.kind==='right'||a.kind==='rollL'||a.kind==='rollR')?p.x:this.lastX;
-        this.lastX=p.x;this.action=null;this.setState({active:'idle'});
+        this.lastX=p.x;this.action=null;
+        if(embedMode==='compact'){
+          if(!quietStage){
+            if(finished.compactCelebrate){
+              this.pendingCompactSettle=null;
+              this.compactSequenceStage=null;
+              this.compactReturnToCenter=true;
+              this.startCompactCentering(now);
+            }else if(finished.centering){
+              this.compactSequenceStage=null;
+              if(hunger==='faint' || Math.abs(this.lastX-470)<=22){
+                this.lastX=470;
+                this.compactReturnToCenter=false;
+                this.compactNext=now+450;
+              }else{
+                this.compactReturnToCenter=true;
+                this.startCompactCentering(now);
+              }
+            }else if(finished.blinkOnly){
+              this.compactNext=now+320;
+            }else{
+              this.compactPendingBlink=true;
+              this.compactNext=now+1000;
+            }
+          }else{
+            if(finished.quietReturn){
+              this.stageReturnAt=Math.abs(this.lastX-470)<=22?(this.lastX=470, now+1500):now+260;
+            }else{
+              this.stageReturnAt=now+1200;
+            }
+          }
+        }
+        this.setState({active:'idle'});
       }
     }
     if(this.drag && hunger!=='faint'){
@@ -700,7 +855,7 @@
       p.tilt=clamp(ball.vx*.012,-15,15)*(airborne?1:.18);
       p.mouthOpen=airborne;
       if(ball.y>=b.floor && ball.vy===0 && Math.abs(ball.vx)<10){
-        this.lastX=ball.x;this.throwBody=null;this.setState({active:'idle'});
+        this.lastX=ball.x;this.throwBody=null;this.stageReturnAt=quietStage && embedMode==='compact'?now+700:0;this.setState({active:'idle'});
       }
     }
     // Mood can change slowly, but exhaustion is absolutely static.
@@ -714,23 +869,36 @@
         p.sx=1+droop*.16;
         p.sy=1-droop*.20;
         p.lift=RADIUS*(p.sy-1);
-        if(p.hunger==='fed'){
+        if(p.hunger==='fed' && embedMode!=='compact'){
           var breathing=.010*Math.sin(time*2.3);
           p.sx-=breathing;p.sy+=breathing;p.lift=RADIUS*(p.sy-1);
         }
       }
     }
+    // Compact idle uses the same original action engine; no second animation loop.
+    if(embedMode==='compact' && hunger==='peckish')p.mouthOpen=true;
     // Convert mouse position into the face's LOCAL SVG coordinate system.
     // This also works while the jelly jumps, stretches, or rolls.
+    if(embedMode==='compact'){p.x=clamp(p.x,345,595);if(hunger==='faint')p.x=470;}
+    if(!this.action && !this.drag && !this.throwBody && embedMode==='compact' && hunger!=='faint'){
+      var blinkPhase=((now%3800)+3800)%3800;
+      if(blinkPhase<120){
+        var blinkT=blinkPhase/120;
+        p.blink=1-.96*Math.pow(Math.sin(Math.PI*blinkT),18);
+      }
+    }
     var targets={lx:9,ly:-1,rx:-9,ry:-1};
     var face=document.getElementById('jelly-face-root');
     var svg=document.getElementById('jelly-stage-svg');
     if(p.hunger!=='faint' && !p.faceHidden && this.cursor.active && face && svg) {
-      var matrix=face.getScreenCTM();
-      if(matrix) {
-        var point=svg.createSVGPoint();
-        point.x=this.cursor.x;point.y=this.cursor.y;
-        var local=point.matrixTransform(matrix.inverse());
+      // The cursor is in this iframe's CSS viewport pixels. getScreenCTM
+      // includes viewBox, aspect-ratio letterboxing, CSS size and face rotation.
+      var faceMatrix=face.getScreenCTM();
+      if(faceMatrix) {
+        var svgPoint=svg.createSVGPoint();
+        svgPoint.x=this.cursor.x;
+        svgPoint.y=this.cursor.y;
+        var local=svgPoint.matrixTransform(faceMatrix.inverse());
         // Follow the pointer with two independent pupils; this retains a
         // funny cross-eyed look for close mouse positions.
         function pupilDirection(cx,cy) {
@@ -757,13 +925,13 @@
     var self=this;
     return h('main',{className:'app-shell'},
       h('header',{className:'header'},
-        h('div',{className:'brand'},h('span',{className:'logo'},'●'),h('div',null,h('strong',null,'Jelly Playground'),h('span',null,'V14 · grab, throw & bounce'))),
+        h('div',{className:'brand'},h('span',{className:'logo'},'●'),h('div',null,h('strong',null,'Jelly Playground'),h('span',null,'Grab, throw & bounce'))),
         h('span',{className:'header-tag'},icon('sparkle'),' Interactive demo')),
       h('section',{className:'intro'},
         h('div',null,h('div',{className:'eyebrow'},'ONE JELLY. REAL MOVEMENT.'),h('h1',null,'Meet your little ',h('em',null,'jelly.')),
           h('p',null,'Hold the mouse button on Jelly to lift it, then release to toss it upward or toward a side wall. It bounces until it rests. Move diagonally without pressing to pet, or click three times for hearts. The jelly becomes paler as it gets hungry.')),
         h('div',{className:'mini-stat'},h('span',null,'Current mood'),h('strong',null,this.state.active!=='idle'?(LABELS[this.state.active]||'Just chilling'):(STAGE_LABELS[this.state.pose.hunger]||'Full and happy')),h('small',null,'Hold & drag to toss · Hover diagonally to pet'))),
-      h(JellyStage,{pose:this.state.pose,color:this.state.color,
+      h(JellyStage,{pose:this.state.pose,color:this.state.color,accessories:this.state.accessories,
         actionLabel:this.state.active!=='idle'?(LABELS[this.state.active]||'Just chilling'):(STAGE_LABELS[this.state.pose.hunger]||'Full and happy'),
         onPet:this.pet,onHoverStart:this.hoverStart,onHoverEnd:this.hoverEnd,onBrush:this.brush,
         onGestureStart:this.gestureStart,onGestureEnd:this.gestureEnd}),

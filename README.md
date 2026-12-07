@@ -1,55 +1,43 @@
 # Break & Bite
 
-**A meal-planning companion for busy students**  
-**Course:** CS 295R — Web Development I: React  
-**Status:** Work in progress (initial deployed prototype)
+**A meal-planning companion for busy students**
 
-Break & Bite helps students make time for breakfast, lunch, and dinner around classes, work, and other commitments. The focus is building a regular eating routine, not tracking calories. An interactive purple jelly companion reacts to meal check-ins to make the experience more encouraging.
+Break & Bite is a React web application designed to help students maintain regular eating habits while balancing classes, work, and other responsibilities.
 
-## Current Features
+The app focuses on making time for breakfast, lunch, and dinner rather than tracking calories. It also features an interactive Jelly companion that reacts to the user's meal progress.
 
-- **Home:** plan three daily meals and mark them as eaten.
-- **Recipes:** browse 50 dishes with illustrations; search and filter by preparation time, meal type, dietary preferences, and ingredients available at home.
-- **Recipe Details:** see ingredients, preparation instructions, and add a dish to a meal plan.
-- **Weekly Calendar:** manage recurring classes and work shifts; find free windows for meals. Diagonal hatching marks scheduled blocks, while a horizontal strike-through indicates elapsed events.
-- **Jelly Companion:** appears in the bottom-left sidebar; reacts to interaction and completed meals.
-- **Local persistence:** meal plans and preferences are stored in the browser's `localStorage`.
+## Features
 
-## Tech Stack
+- **Meal Planner:** Plan and track breakfast, lunch, and dinner with daily meal check-ins.
+- **Recipes:** Explore 50 illustrated dishes, view ingredients and instructions, search and filter recipes, save favorites, and add dishes to the meal plan.
+- **Weekly Calendar:** Organize classes, work, and other activities with recurring or one-time events, automatic meal scheduling, and customizable time buffers.
+- **Meal Reminders:** Receive visual and sound reminders with adjustable timing, individual volume controls, and custom audio uploads.
+- **Jelly Companion:** Interact with an animated character whose mood and appearance change based on meal progress.
+- **Rewards:** Earn Rose Gems for meal check-ins and daily and weekly goals. Maintain streaks and protect them with streak saves.
+- **Customization:** Unlock and equip accessories for Jelly using Rose Gems.
+- **Local Storage:** Save meal plans, schedules, favorites, preferences, rewards, and accessories in the browser between visits.
 
-React, JavaScript, Vite, HTML, CSS and Tailwind CSS.
+## Live Website
 
-## Run Locally
+[Break & Bite](https://break-and-bite.onrender.com)
 
-Requires Node.js and npm.
+## How to Run
 
-```bash
-npm install
-npm run dev
-```
+Requires Node.js 22.12+ or 24+ and npm.
 
-Open the local URL shown in the terminal (typically `http://localhost:5173/`).
+1. Clone or download this repository.
+2. Open the project folder in VS Code.
+3. Run `npm install`.
+4. Run `npm run dev`.
+5. Open the local URL shown in the terminal.
 
-To create a production build:
+## Testing and Build
 
-```bash
-npm run build
-```
+- Run `npm test` to execute the automated tests.
+- Run `npm run build` to create a production build in the `dist` folder.
 
-The static files are written to `dist/`.
+## Project Status
 
-## Deployment
+The application is complete as a student project for CS 295R: Web Development I: React. It includes the core meal-planning features, reminders, a rewards system, and interactive companion customization.
 
-Publish this repository on **Render → Static Site**:
-
-- **Branch:** `main`
-- **Build command:** `npm install && npm run build`
-- **Publish directory:** `dist`
-
-Navigation uses hash-based routes (e.g. `/#/recipes`), so an SPA rewrite rule is not needed for this version.
-
-## Project Status and Next Steps
-
-This is an early prototype. Planned improvements include more companion reactions, levels and customization, better meal reminders, accessibility improvements, and further testing of recipe content and illustrations.
-
-The app currently stores information only in the visitor's browser; it does not have a backend or user accounts.
+All user data is stored locally in the browser. No account or server-side database is required. Meal reminders work while the application is open; sound playback may require prior interaction with the page.
