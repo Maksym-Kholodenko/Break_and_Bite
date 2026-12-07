@@ -39,10 +39,10 @@ Requires Node.js 22.12+ or 24+ and npm.
 ## Testing and Build
 
 - Run `npm test` to execute the automated tests.
-- Run `npm run build` to create a production build in the `dist` folder.
+- Run `npm run build` to create a production build.
 
-## Project Status
+## Additional Information
 
-The application is complete as a student project for CS 295R: Web Development I: React. It includes the core meal-planning features, reminders, a rewards system, and interactive companion customization.
-
-All user data is stored locally in the browser. No account or server-side database is required. Meal reminders work while the application is open; sound playback may require prior interaction with the page.
+All user data is stored locally in the browser.
+No account or server-side database is required.
+Meal reminders work while the application is open.
