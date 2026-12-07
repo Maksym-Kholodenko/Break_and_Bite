@@ -21,6 +21,11 @@ The app focuses on making time for breakfast, lunch, and dinner rather than trac
 
 [Break & Bite](https://break-and-bite.onrender.com)
 
+## Project Videos
+
+- [Application Demo](https://youtu.be/ySViMkAWXdk)
+- [Code Walkthrough](https://youtu.be/JhngoTvLB4E)
+
 ## How to Run
 
 Requires Node.js 22.12+ or 24+ and npm.
